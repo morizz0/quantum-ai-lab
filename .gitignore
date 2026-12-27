@@ -1,0 +1,40 @@
+# --- Virtual environments ---------------------------------------------------
+.venv/
+venv/
+env/
+
+# --- Python caches and build artifacts --------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- macOS / OS files --------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+
+# --- Editors / IDEs ----------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Local tool state and temporary scratchpad files -------------------------
+.freebuff/
+scratch*
+tmp/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.log
+*.out
+nohup.out
+.~lock*

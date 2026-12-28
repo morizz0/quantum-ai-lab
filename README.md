@@ -2,7 +2,7 @@
 
 **A five-experiment study of trainability in variational quantum classifiers**
 
-This repository contains five self-contained experiments (plus four controls, 3b, 3c, 3d and 4b) that trace a single question from start to finish: *when does a variational quantum classifier stop learning, and what actually fixes it?* Using a small two-moons benchmark and CPU simulation, we first reproduce the barren plateau on a shallow hardware-efficient ansatz (Experiment 1), then remove a hidden loss floor caused by an unscaled readout and test Identity-Block Initialization (Experiment 2), switch from exact expectation values to finite measurement shots, where the identity-block model shows a clear advantage (Experiment 3; the control in Experiment 3b shows that most of it comes from the circuit, not the initialization, Experiment 3c looks at which circuit feature is responsible, and Experiment 3d tests other sizes and depths), and finally add physical depolarizing gate noise with a density-matrix simulator (Experiment 4), where both models degrade and identity blocks show no benefit with exact readout. A follow-up (Experiment 4b) separates initialization from circuit structure. Experiment 5 trains with few shots under gate noise at 6 qubits, where the circuit matters far more than the starting point. Every number, figure and log in this README comes from the scripts in this repository and is reproduced by them, except for one check of the initial circuits that is marked in Experiment 4.
+This repository contains five self-contained experiments (plus six controls, 3b, 3c, 3d, 3e, 3f and 4b) that trace a single question from start to finish: *when does a variational quantum classifier stop learning, and what actually fixes it?* Using a small two-moons benchmark (plus three other small datasets in Experiment 3f) and CPU simulation, we first reproduce the barren plateau on a shallow hardware-efficient ansatz (Experiment 1), then remove a hidden loss floor caused by an unscaled readout and test Identity-Block Initialization (Experiment 2), switch from exact expectation values to finite measurement shots, where the identity-block model shows a clear advantage (Experiment 3; the control in Experiment 3b shows that most of it comes from the circuit, not the initialization, Experiment 3c looks at which circuit feature is responsible, Experiment 3d tests other sizes and depths, Experiment 3e tests whether a better start is the reason, and Experiment 3f repeats the comparison on three other datasets), and finally add physical depolarizing gate noise with a density-matrix simulator (Experiment 4), where both models degrade and identity blocks show no benefit with exact readout. A follow-up (Experiment 4b) separates initialization from circuit structure. Experiment 5 trains with few shots under gate noise at 6 qubits, where the circuit matters far more than the starting point. Every number, figure and log in this README comes from the scripts in this repository and is reproduced by them, except for one check of the initial circuits that is marked in Experiment 4.
 
 **Keywords:** variational quantum classifier, barren plateau, identity-block initialization, finite-shot noise, depolarizing gate noise, density-matrix simulation, parameter-shift rule, PennyLane, PyTorch.
 
@@ -16,8 +16,10 @@ This repository contains five self-contained experiments (plus four controls, 3b
 | **2** | Is the bad training caused by the plateau or the readout? Does Identity-Block Initialization help? | A trainable scaled readout `logit = a⟨Z₀⟩ + b` removes the floor: at 12 qubits test loss drops to **0.079–0.096** and accuracy rises to **97.2–97.6%**. Identity blocks stop the exponential gradient decay at initialization (Var(g) drops 4.7× vs. 384× for standard init; **152×** larger at 12 qubits), but with exact simulation and Adam they give **no final improvement** over standard init (slightly worse at 4 qubits). |
 | **3** | When do identity blocks pay off? | Under **16 finite shots** per circuit, Identity-Block Initialization keeps **86.7%** test accuracy when predictions are read out with 16 shots, while standard initialization collapses to **66.4%** (test loss 0.282 vs. 0.542). Exact readout hides this failure (87.5% vs. 92.0%). The initial gradient signal-to-noise ratio is ~6× higher for identity blocks at every shot count. Experiment 3b shows where this gap comes from. |
 | **3b** | Is that advantage the initialization or the circuit? | **Mostly the circuit.** With 16 shots and 20 seeds, the identity-block model leads the standard one by **20.7 points**. The same mirrored circuit with a random start already gains **17.0** of them; the identity start adds **3.8**, mainly faster learning and fewer stuck runs. At 128 shots the identity start is slightly worse than a random one. |
-| **3c** | Why does the mirrored circuit train better? | **It needs both few CNOT rings and a mirrored layout.** At 40 CNOTs, mirroring gains **14.0 points**; at 60 CNOTs it gains nothing. Successful runs concentrate the signal on few qubits, and the mirrored circuit often starts slightly ahead there. That head start explains at most about half of its lead over a matched circuit; the rest is open. |
+| **3c** | Why does the mirrored circuit train better? | **It needs both few CNOT rings and a mirrored layout.** At 40 CNOTs, mirroring gains **14.0 points**; at 60 CNOTs it gains nothing. Successful runs concentrate the signal on few qubits, and the mirrored circuit often starts slightly ahead there. Experiment 3e shows that this head start is not the main reason for its lead. |
 | **3d** | Does that hold at other sizes and depths? | **It grows with the number of qubits and has a depth limit.** With 16 shots the mirrored circuit leads a matched circuit by 0 points at 6 qubits, **9.3** at 10 and **20.9** at 12, where the standard circuit is close to guessing (54.6% vs. 81.5%). At 8 layers the advantage is gone and all circuits stay near 65%. |
+| **3e** | Is it because of a better start? | **Mostly not.** A less scrambled start does help both circuits (by **7–12 points** at 10 qubits), but from equally scrambled starts the mirrored circuit still leads by **9.2 points** at 10 qubits and **20.9** at 12. It gets out of the scrambled state by itself; the matched circuit usually does not. |
+| **3f** | Does it hold on other data? | **Yes, on all three new datasets.** At 10 qubits with 16 shots the mirrored circuit leads the matched one by **16.8 points** on circles, **23.3** on breast cancer and **13.7** on handwritten digits. With exact training the two are level. About 4 in 10 mirrored runs still fail there, and a standard classical model (RBF SVM) does better than these 16-shot circuits on every dataset. |
 | **4** | How does physical gate noise affect both models? | **Gate noise hurts both models, and identity blocks show no benefit with exact readout.** On a 6-qubit density-matrix simulator, raising depolarizing gate noise p from 0 to 0.02 cuts Init Var(g) by **21×** (standard) and **12.7×** (identity). Final accuracy falls from 97.2% to **92.4%** (standard) and 96.9% to **90.3%** (identity). This run has no shot limit, so it does not test whether the Experiment 3 advantage survives gate noise. |
 | **4b** | Is it the initialization or the circuit? | **Mostly the circuit.** With 2% CNOT noise and 16-shot readout, the identity start beats the 6-layer standard circuit by **6.4 points**, but the same circuit with a random start already gains **4.5** of them (it has a third fewer CNOTs). The identity start itself adds about 1–2 points, at slightly higher loss. At 0.3% CNOT noise there is no clear difference to the standard circuit (10 seeds). |
 | **5** | Does the start matter when training with few shots on noisy gates? | **Only a little, at 6 qubits.** With 16 shots and 2% CNOT noise, the mirrored circuit beats the 6-layer standard circuit by **7.8 points** with random starts; the identity start adds **1.4**. With 128 shots, near-identity starts are 0.5–2.1 points *worse* than random ones. The large Experiment 3 advantage (10 qubits) does not appear at 6 qubits even without gate noise; Experiments 3b–3d examine it at 6–12 qubits (20 seeds, equal shot budget). |
@@ -38,6 +40,8 @@ This repository contains five self-contained experiments (plus four controls, 3b
 ├── experiment_03b_circuit_controls.py    # Exp 3 with the missing control: start vs. circuit
 ├── experiment_03c_circuit_ablation.py    # which circuit feature helps few-shot training
 ├── experiment_03d_size_depth.py          # the same comparison at 6-12 qubits and 4-8 layers
+├── experiment_03e_start_scrambling.py    # does a less scrambled start cause the advantage?
+├── experiment_03f_other_datasets.py      # the same comparison on circles, breast cancer and digits
 ├── experiment_04_hardware_noise.py       # depolarizing gate noise on default.mixed (density matrix)
 ├── experiment_04b_circuit_controls.py    # initialization vs. circuit structure under gate noise
 ├── experiment_05_noisy_shot_training.py  # finite-shot training under gate noise, five arms
@@ -66,6 +70,14 @@ This repository contains five self-contained experiments (plus four controls, 3b
     ├── exp03d_metrics.json               # Exp 3d full metrics for all 540 runs
     ├── exp03d_epoch_log.csv              # Exp 3d per-epoch logs
     ├── exp03d_init_gradients.csv         # Exp 3d initial signal, SNR and local share
+    ├── exp03e_summary.png                # Exp 3e figure
+    ├── exp03e_metrics.json               # Exp 3e full metrics for all 248 runs
+    ├── exp03e_epoch_log.csv              # Exp 3e per-epoch logs
+    ├── exp03e_starts.csv                 # Exp 3e starts: local share, angle change, SNR
+    ├── exp03f_summary.png                # Exp 3f figure
+    ├── exp03f_metrics.json               # Exp 3f full metrics for all 1,080 runs
+    ├── exp03f_epoch_log.csv              # Exp 3f per-epoch logs
+    ├── exp03f_init_gradients.csv         # Exp 3f initial signal, SNR and local share
     ├── exp04_hardware_noise.png          # Exp 4 figure
     ├── exp04_metrics.json                # Exp 4 full metrics
     ├── exp04_epoch_log.csv               # Exp 4 per-epoch logs
@@ -80,7 +92,7 @@ This repository contains five self-contained experiments (plus four controls, 3b
     └── exp05_init_gradients.csv          # Exp 5 initial gradient variance and SNR
 ```
 
-All scripts are standalone: each fixes its seeds, rebuilds the same `make_moons` split (240 samples, noise 0.15, 144 train / 96 test, split seed 42), creates `results/` if needed, trains on CPU with PyTorch, writes its four outputs to `results/`, and prints a summary table. The `results/` directory is tracked so figures and metrics can be inspected without rerunning the experiments.
+All scripts are standalone: each fixes its seeds, rebuilds the same `make_moons` split (240 samples, noise 0.15, 144 train / 96 test, split seed 42; Experiment 3f adds three datasets of the same size), creates `results/` if needed, trains on CPU with PyTorch, writes its four outputs to `results/`, and prints a summary table. The `results/` directory is tracked so figures and metrics can be inspected without rerunning the experiments.
 
 ---
 
@@ -115,13 +127,15 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 
-# Run each experiment (about 1.5, 4.5, 5.3, 15, 12, 53, 24, 0.5 and 12 minutes respectively on the machine above)
+# Run each experiment (about 1.5, 4.5, 5.3, 15, 12, 53, 40, 19, 24, 0.5 and 12 minutes respectively on the machine above)
 python experiment_01_barren_plateau.py
 python experiment_02_identity_blocks.py
 python experiment_03_shot_noise.py
 python experiment_03b_circuit_controls.py
 python experiment_03c_circuit_ablation.py
 python experiment_03d_size_depth.py
+python experiment_03e_start_scrambling.py
+python experiment_03f_other_datasets.py
 python experiment_04_hardware_noise.py
 python experiment_04b_circuit_controls.py
 python experiment_05_noisy_shot_training.py
@@ -137,6 +151,8 @@ If you already have the repository folder, skip the `git clone` line. Without ac
 | `experiment_03b_circuit_controls.py` | `exp03b_summary.png`, `exp03b_metrics.json`, `exp03b_epoch_log.csv`, `exp03b_init_gradients.csv` | ~915 s (15 min) |
 | `experiment_03c_circuit_ablation.py` | `exp03c_summary.png`, `exp03c_metrics.json`, `exp03c_epoch_log.csv`, `exp03c_init_gradients.csv` | ~700 s (12 min) |
 | `experiment_03d_size_depth.py` | `exp03d_summary.png`, `exp03d_metrics.json`, `exp03d_epoch_log.csv`, `exp03d_init_gradients.csv` | ~3200 s (53 min) |
+| `experiment_03e_start_scrambling.py` | `exp03e_summary.png`, `exp03e_metrics.json`, `exp03e_epoch_log.csv`, `exp03e_starts.csv` | ~2400 s (40 min) |
+| `experiment_03f_other_datasets.py` | `exp03f_summary.png`, `exp03f_metrics.json`, `exp03f_epoch_log.csv`, `exp03f_init_gradients.csv` | ~1130 s (19 min) |
 | `experiment_04_hardware_noise.py` | `exp04_hardware_noise.png`, `exp04_metrics.json`, `exp04_epoch_log.csv`, `exp04_init_gradients.csv` | ~1440 s (24 min) |
 | `experiment_04b_circuit_controls.py` | `exp04b_summary.png`, `exp04b_metrics.json`, `exp04b_epoch_log.csv`, `exp04b_init_gradients.csv` | ~20 s |
 | `experiment_05_noisy_shot_training.py` | `exp05_summary.png`, `exp05_metrics.json`, `exp05_epoch_log.csv`, `exp05_init_gradients.csv` | ~700 s (12 min) |
@@ -362,10 +378,10 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 - **Most of the difference is resistance to shot noise.** Training with 16 shots instead of exact gradients costs the 40-CNOT mirrored circuit 3.6 points and every other circuit 13–17 (same 10 seeds). With exact training the circuits are closer: 89.6% vs. 79.4–88.1%.
 - **Successful runs unscramble the circuit.** Almost all random starts are fully scrambled. Runs that reach high accuracy end with much of the signal on few qubits; stuck runs stay scrambled (rank correlation between final local share and accuracy 0.91 over 120 runs). This is a correlation: the local share may be a result of learning rather than its cause, and within the 40-CNOT mirrored arm it does not predict accuracy (0.00).
 - **The mirrored circuit often starts slightly less scrambled.** Its mean local share at the start is 2.3%, against 0.3–0.4% for the others. 14 of its 20 starts are above 0.5%, against 0–3 of 20 elsewhere.
-- **That head start explains part of the advantage.** In a follow-up on new seeds with the prediction written first, mirrored circuits with a slightly local start end 6.9 points above those with a scrambled start [+1.6, +12.1]. The evidence is moderate: a rank test gives p = 0.057. From scrambled starts the mirrored circuit still beats the 1-2-2-1 circuit with the same angles by 7.4 points [+1.7, +13.1]; that part is unexplained.
+- **That head start explains part of the advantage.** In a follow-up on new seeds with the prediction written first, mirrored circuits with a slightly local start end 6.9 points above those with a scrambled start [+1.6, +12.1]. The evidence is moderate: a rank test gives p = 0.057. From scrambled starts the mirrored circuit still beats the 1-2-2-1 circuit with the same angles by 7.4 points [+1.7, +13.1]. **Experiment 3e revises this:** with the scrambling set directly, removing the head start changes the gap little.
 - **The halves do not learn to cancel.** After training, paired rotation layers are no closer to being inverses of each other than at the start, so the circuit does not train itself towards the identity.
 - **SNR follows rather than predicts.** All arms start at SNR 0.18–0.24. It rises to 0.33 in the mirrored circuit and stays at 0.19 in the two 60-CNOT circuits.
-- **Takeaway.** With few shots, use few CNOT rings and let the second half undo the first. A plausible reason, only partly tested, is that such a circuit scrambles the measured signal less, so learning gets going before shot noise buries it. The head start accounts for at most about half of the gap to the matched 1-2-2-1 circuit (14.0 points overall, 7.4 from scrambled starts, measured on different seeds). Evidence is one dataset, one size (10 qubits) and one depth; Experiment 3d repeats it on new seeds and at other sizes and depths.
+- **Takeaway.** With few shots, use few CNOT rings and let the second half undo the first. A plausible reason, only partly tested, is that such a circuit scrambles the measured signal less, so learning gets going before shot noise buries it. The head start accounts for at most about half of the gap to the matched 1-2-2-1 circuit (14.0 points overall, 7.4 from scrambled starts, measured on different seeds). Evidence is one dataset, one size (10 qubits) and one depth; Experiment 3d repeats it on new seeds and at other sizes and depths, and Experiment 3e tests the head start directly.
 
 ### Method notes
 
@@ -420,7 +436,7 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 - **The advantage has a depth limit.** At 8 layers it is gone (−0.8 [−1.8, +0.2]): all three circuits stay near 65% and none of the 60 runs reaches 75%. Mirroring does not rescue a circuit with 3 rings per half.
 - **The shallowest mirrored circuit is the best one at 10 qubits.** With 4 layers and 20 CNOTs it reaches 85.5%, with little spread. Its lead over the matched circuit is 4.1 points [+0.9, +7.4]. That is less than at 6 layers, as predicted, but the difference is not clear (−5.1 [−11.3, +1.0]).
 - **At 12 qubits the gap is specific to few-shot training.** With exact gradients the mirrored circuit is only 1.8 points ahead of the matched one [−1.0, +4.6]. Training with 16 shots costs it 10.5 points, the other two 26–28.
-- **The advantage appears where the mirrored circuit starts less scrambled.** At 6 qubits and at 8 layers all its random starts are fully scrambled and it has no advantage. At 8, 10 and 12 qubits 4, 10 and 17 of 20 starts are less scrambled than that, and the advantage grows in the same order. At 4 layers most matched starts are also less scrambled, and the gap is small. This fits the head-start explanation of Experiment 3c, but it rests on six conditions. Within the 12-qubit arm the starting value does not predict accuracy (rank correlation 0.11).
+- **The advantage appears where the mirrored circuit starts less scrambled.** At 6 qubits and at 8 layers all its random starts are fully scrambled and it has no advantage. At 8, 10 and 12 qubits 4, 10 and 17 of 20 starts are less scrambled than that, and the advantage grows in the same order. At 4 layers most matched starts are also less scrambled, and the gap is small. This fits the head-start explanation of Experiment 3c, but it rests on six conditions, and Experiment 3e shows that the head start is not the main cause. Within the 12-qubit arm the starting value does not predict accuracy (rank correlation 0.11).
 - **Two details of Experiment 3c do not repeat exactly.** Training with 16 shots cost the mirrored circuit 3.6 points there and 9.6 here (6.6 [3.7, 9.5] over 20 seeds), because 4 of 20 runs got stuck instead of 2. Its final local share did not predict accuracy there (0.00) but does here (0.72).
 - **Takeaway.** With few shots and random starts, use a shallow mirrored circuit; the benefit grows with the number of qubits and is lost once each half has 3 CNOT rings (tested at 10 qubits). Evidence is still one easy dataset and 15 epochs, so circuits that are only slow are not separated from circuits that are stuck.
 
@@ -430,6 +446,138 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 - 540 runs took 53 minutes with 5 workers, far above the 5-minute target; most of it is the 12-qubit condition. `--analyze-only` redoes statistics and figure from the saved runs; `--validate-only` checks the simulator and times single runs.
 - "Less scrambled" means a local share above 1.5 times the fully scrambled value (17%, 2.7%, 0.35% and 0.04% at 6, 8, 10 and 12 qubits). At 6 qubits this measure is coarse, because 3 of 6 qubits is not very local.
 - The pooled values, start counts, rank correlations and the cost of 16-shot training were computed separately from the metrics files; the script does not print them.
+
+---
+
+## Experiment 3e — Does a less scrambled start cause the advantage?
+
+**Script:** `experiment_03e_start_scrambling.py` · **Metrics:** `results/exp03e_metrics.json`
+
+### Setup
+
+- **Idea:** in Experiments 3c and 3d the mirrored circuit won where its random starts were less scrambled. That is only a correlation, so here the scrambling is set directly. From each random start, the angles move along the gradient of the local share (the part of the measured signal on at most 3 qubits, see Experiment 3c) until it reaches a chosen value. This takes average changes of only 0.01–0.10 rad.
+- **Arms:** the mirrored and the matched circuit of Experiment 3d (same CNOT ranges, second half not inverted), 6 layers, no gate noise, 16-shot training and readout, 15 epochs. Circuit, seed, data order and shot-noise stream stay the same across starts.
+- **Seeds:** 82–101 at 10 qubits, 82–93 at 12 qubits, none used before.
+- **Control:** a random change of the angles, as large as the one that sets 5% (matched) or fully scrambled (mirrored). It barely moves the local share.
+- **Predictions written before the run:** if the start matters, accuracy rises with the local share in both circuits and the random change does nothing. If the start explains the whole advantage, both circuits do equally well at equal local share.
+- **Statistics:** accuracy at epoch 15, paired by seed, uncorrected 95% t intervals.
+
+### Results (16-shot training and readout, mean ± population std over seeds, epoch 15)
+
+| Qubits | Local share of the start | Matched | Mirrored | Runs below 75% (matched / mirrored) | Mirrored − matched (points) |
+|---|---|---|---|---|---|
+| 10 | random start | 65.9% ± 4.2% | 77.7% ± 9.2% | 19 / 8 of 20 | +11.8 [+6.4, +17.2] |
+| 10 | random start + random change | 70.6% ± 7.1% | 80.4% ± 7.0% | 14 / 4 of 20 | +9.8 |
+| 10 | set to 0.35% (fully scrambled) | 67.0% ± 4.6% | 76.2% ± 9.0% | 19 / 8 of 20 | +9.2 [+4.8, +13.6] |
+| 10 | set to 1% | 71.9% ± 7.1% | 78.3% ± 8.5% | 14 / 7 of 20 | +6.4 [+1.1, +11.7] |
+| 10 | set to 5% | 78.5% ± 6.8% | 83.4% ± 4.7% | 5 / 2 of 20 | +4.9 [+1.1, +8.6] |
+| 12 | set to 0.04% (fully scrambled) | 58.7% ± 8.1% | 79.6% ± 8.0% | 11 / 2 of 12 | +20.9 [+12.5, +29.3] |
+| 12 | set to 0.5% | 68.4% ± 12.7% | 78.0% ± 12.1% | 7 / 3 of 12 | +9.6 [−2.5, +21.6] |
+
+| Effect of the start (points) | Matched | Mirrored |
+|---|---|---|
+| 10 qubits: 1% − scrambled | +4.9 [+1.0, +8.9] | +2.1 [−2.6, +6.8] |
+| 10 qubits: 5% − scrambled | +11.5 [+7.6, +15.5] | +7.2 [+3.1, +11.4] |
+| 10 qubits: random change − random start | +4.7 [+0.9, +8.5] | +2.7 [−0.5, +5.8] |
+| 12 qubits: 0.5% − scrambled | +9.7 [+1.0, +18.3] | −1.7 [−11.6, +8.3] |
+
+![Experiment 3e: 16-shot accuracy of the matched and mirrored circuits for starts with a set local share at 10 and 12 qubits, local share during training, and paired effects of start and circuit](results/exp03e_summary.png)
+
+*Figure 7. Accuracy after 16-shot training for starts with a set local share at (a) 10 and (b) 12 qubits, one dot per seed (axes do not start at 0). (c) Median local share during training at 10 qubits. (d) Paired effects of the start and of the circuit, with 95% intervals.*
+
+### Findings
+
+- **A less scrambled start does cause better training.** At 10 qubits, going from a fully scrambled start to 5% raises accuracy by 11.5 points in the matched circuit [+7.6, +15.5] and by 7.2 in the mirrored one [+3.1, +11.4].
+- **But it does not explain the mirrored advantage.** From equally scrambled starts the mirrored circuit still leads by 9.2 points at 10 qubits [+4.8, +13.6] and by 20.9 at 12 [+12.5, +29.3]. With random starts the lead at 10 qubits is 11.8, so removing the head start takes away 2.6 points, which is not clearly different from zero [−2.9, +8.2].
+- **A strong head start narrows the gap but does not close it.** With both circuits at 5% the mirrored one leads by 4.9 points [+1.1, +8.6], 6.9 less than with random starts [+0.4, +13.4]. That is far less scrambled than its usual random start (median 0.6%).
+- **One prediction failed: the random change also helped.** It raised the matched circuit by 4.7 points [+0.9, +8.5] although its local share did not move (mirrored: +2.7 [−0.5, +5.8]). Results are that sensitive to the exact angles, or the random starts of these seeds were unlucky. Compared with this control instead of the scrambled start, 5% still gains 8.0 points in the matched circuit [+2.9, +13.1].
+- **At 12 qubits the effect of the start is uncertain.** Raising the share to 0.5% helps the matched circuit (+9.7 [+1.0, +18.3]) but not the mirrored one (−1.7 [−11.6, +8.3]). With 12 seeds the remaining gap of 9.6 points is not clear either [−2.5, +21.6].
+- **The mirrored circuit gets out of the scrambled state by itself.** From fully scrambled starts at 10 qubits its median local share rises to 36% within 15 epochs; the matched circuit stays at 0.4%. Even from a 5% start, the matched circuit first falls back to 1.3% before it recovers.
+- **A possible reason: the way out is shorter.** At equally scrambled starts, the local share of the mirrored circuit reacts about twice as strongly to the angles (gradient norm 1.97×, p = 8e-05), and a 5% start is about a third closer (0.64×, p = 2e-04). This was measured after seeing the results, and within each circuit neither number clearly predicts which runs succeed.
+- **Takeaway.** The start matters, but the mirrored circuit wins mainly because of how it trains, not because of where it starts. This corrects the reading of Experiments 3c and 3d, which gave the head start a larger role. Evidence is one easy dataset, 16 shots and 6 layers; Experiment 3f repeats the comparison of the circuits on three more datasets.
+
+### Method notes
+
+- The gradient-based setting of the local share is accurate to 2%. An independent function from Experiment 3d gives the same values, and the simulator matches PennyLane to 7.4e-07.
+- The comparison with the random change and the reaction of the local share to the angles were added after seeing the results. Both are computed by the script and marked as such in its docstring.
+- Setting a start changes the angles in a chosen direction, so it may change other properties too. The first-step SNR rises only from 0.22 to 0.31 (matched) and from 0.23 to 0.35 (mirrored) between scrambled and 5% starts.
+- 248 runs took 40 minutes with 5 workers, above the 5-minute target; setting the 12-qubit starts takes about 10 of them. `--analyze-only` redoes statistics and figure from the saved runs; `--validate-only` checks the simulator.
+- Median local shares during training, first-step SNR and the rank correlations were computed separately from the metrics file; the script does not print them.
+
+---
+
+## Experiment 3f — Does the advantage hold on other data?
+
+**Script:** `experiment_03f_other_datasets.py` · **Metrics:** `results/exp03f_metrics.json`
+
+### Setup
+
+- **Datasets:** circles (2 features, repeated over the qubits like two moons), breast cancer and handwritten digits 3 vs. 8 (both real, from scikit-learn; principal components, one per qubit), plus two moons as a control. Each has 240 samples (120 per class), 144 for training and 96 for testing. On the real datasets more qubits also mean more features.
+- **How they were chosen:** a pilot trained only the standard circuit with exact gradients, to check that the data can be learned. The matched and mirrored circuits were not run before the script and its predictions were written.
+- **Arms:** the standard, matched and mirrored circuits of Experiment 3d with 6 layers, random starts and no gate noise, at 6, 8 and 10 qubits.
+- **Seeds:** 102–121 for 16-shot training, 102–111 for exact training, none used before. A seed gives the same starting angles on every dataset, so the datasets are not independent repeats; the mean over the new datasets is therefore taken per seed.
+- **Main metric, fixed before the run:** accuracy at epoch 15 of 16-shot training with 16-shot readout, paired by seed, uncorrected 95% t intervals.
+- **Predictions written before the run:** at 10 qubits the mirrored circuit beats both others on every new dataset; there is no clear advantage at 6 qubits; with exact training the advantage is smaller. If it needed repeated features, it would appear on circles but not on the real datasets.
+
+### Results (16-shot training and readout, mean ± population std over 20 seeds, epoch 15)
+
+| Dataset | Qubits | Standard | Matched | Mirrored | Runs below 75% (standard / matched / mirrored) |
+|---|---|---|---|---|---|
+| Two moons (control) | 6 | 89.4% ± 0.7% | 88.5% ± 1.2% | 88.6% ± 1.0% | 0 / 0 / 0 of 20 |
+| Two moons (control) | 8 | 80.3% ± 2.5% | 81.2% ± 3.6% | 84.9% ± 2.7% | 0 / 0 / 0 of 20 |
+| Two moons (control) | 10 | 67.7% ± 5.0% | 69.2% ± 7.1% | 79.7% ± 7.5% | 17 / 15 / 6 of 20 |
+| Circles | 6 | 85.2% ± 1.3% | 84.8% ± 1.6% | 85.4% ± 2.4% | 0 / 0 / 0 of 20 |
+| Circles | 8 | 75.5% ± 4.9% | 75.7% ± 4.4% | 81.2% ± 5.7% | 13 / 10 / 5 of 20 |
+| Circles | 10 | 60.4% ± 1.9% | 60.6% ± 2.9% | 77.4% ± 10.0% | 20 / 20 / 7 of 20 |
+| Breast cancer | 6 | 81.3% ± 4.1% | 88.1% ± 4.8% | 89.1% ± 2.6% | 1 / 1 / 0 of 20 |
+| Breast cancer | 8 | 67.5% ± 7.8% | 74.8% ± 10.6% | 83.1% ± 9.9% | 16 / 12 / 5 of 20 |
+| Breast cancer | 10 | 54.8% ± 6.1% | 53.8% ± 2.4% | 77.2% ± 14.4% | 19 / 20 / 8 of 20 |
+| Digits 3 vs. 8 | 6 | 85.8% ± 2.9% | 87.5% ± 3.1% | 89.5% ± 2.4% | 0 / 0 / 0 of 20 |
+| Digits 3 vs. 8 | 8 | 72.4% ± 7.8% | 79.9% ± 9.9% | 85.0% ± 5.8% | 14 / 7 / 1 of 20 |
+| Digits 3 vs. 8 | 10 | 55.0% ± 2.7% | 61.1% ± 9.8% | 74.8% ± 14.3% | 20 / 16 / 8 of 20 |
+
+| Dataset | Qubits | Mirrored − matched, 16 shots | Mirrored − standard, 16 shots | Mirrored − matched, exact training |
+|---|---|---|---|---|
+| Two moons (control) | 6 | +0.0 [−0.8, +0.9] | −0.8 [−1.3, −0.3] | −0.1 [−0.7, +0.5] |
+| Two moons (control) | 8 | +3.7 [+1.8, +5.7] | +4.6 [+2.9, +6.3] | +1.5 [−1.2, +4.1] |
+| Two moons (control) | 10 | +10.5 [+6.7, +14.2] | +12.0 [+7.7, +16.2] | +2.4 [−0.5, +5.3] |
+| Circles | 6 | +0.6 [−0.9, +2.1] | +0.2 [−0.9, +1.3] | +0.4 [−0.6, +1.3] |
+| Circles | 8 | +5.5 [+1.9, +9.1] | +5.7 [+2.1, +9.2] | +2.8 [+0.7, +4.8] |
+| Circles | 10 | +16.8 [+11.8, +21.8] | +17.0 [+11.8, +22.1] | +2.0 [−1.5, +5.6] |
+| Breast cancer | 6 | +1.0 [−1.9, +3.9] | +7.8 [+5.4, +10.2] | +1.9 [−1.4, +5.2] |
+| Breast cancer | 8 | +8.3 [+1.7, +15.0] | +15.6 [+8.7, +22.5] | +1.2 [−5.7, +8.1] |
+| Breast cancer | 10 | +23.3 [+16.5, +30.2] | +22.4 [+14.4, +30.4] | −1.6 [−6.4, +3.2] |
+| Digits 3 vs. 8 | 6 | +2.0 [−0.3, +4.4] | +3.7 [+1.7, +5.8] | +2.4 [−0.4, +5.1] |
+| Digits 3 vs. 8 | 8 | +5.1 [+0.5, +9.7] | +12.6 [+7.1, +18.1] | +0.5 [−2.2, +3.3] |
+| Digits 3 vs. 8 | 10 | +13.7 [+3.8, +23.7] | +19.8 [+12.4, +27.3] | −1.1 [−4.9, +2.6] |
+| **Mean of the three new datasets** | 6 | +1.2 [−0.3, +2.7] | +3.9 [+2.9, +5.0] | +1.5 [−0.3, +3.4] |
+| **Mean of the three new datasets** | 8 | +6.3 [+3.1, +9.6] | +11.3 [+7.5, +15.1] | +1.5 [−0.4, +3.4] |
+| **Mean of the three new datasets** | 10 | +17.9 [+12.1, +23.8] | +19.7 [+14.5, +25.0] | −0.2 [−2.1, +1.7] |
+
+![Experiment 3f: 16-shot accuracy of the standard, matched and mirrored circuits on four datasets by number of qubits, and the paired advantage of the mirrored circuit on each](results/exp03f_summary.png)
+
+*Figure 8. (a–d) Accuracy after 16-shot training by number of qubits on each dataset, one dot per seed, lines connect the means (axes do not start at 0). (e, f) Paired advantage of the mirrored circuit over the matched and the standard circuit, with 95% intervals.*
+
+### Findings
+
+- **The advantage holds on all three new datasets.** At 10 qubits with 16 shots, the mirrored circuit beats the matched one by 16.8 points on circles [+11.8, +21.8], 23.3 on breast cancer [+16.5, +30.2] and 13.7 on digits [+3.8, +23.7]. The two-moons control gives 10.5 [+6.7, +14.2], in line with Experiments 3c–3e.
+- **It does not depend on repeated features.** It is present on both real datasets, where every qubit carries its own feature.
+- **On average it is larger on the new data than on two moons.** The mean lead over the matched circuit is 17.9 points [+12.1, +23.8], 7.5 more than on two moons [+1.7, +13.3].
+- **It grows with the number of qubits on every dataset.** The mean lead over the matched circuit is 1.2 points at 6 qubits (not clear), 6.3 at 8 and 17.9 at 10.
+- **It is resistance to shot noise during training.** With exact training the mirrored and matched circuits are level at 10 qubits (−0.2 [−2.1, +1.7]). Training with 16 shots instead costs the matched circuit 23–31 points on the new data and the mirrored one 7–13.
+- **One prediction was only half right.** At 6 qubits there is no clear lead over the matched circuit, but the mirrored circuit beats the standard one on breast cancer (+7.8 [+5.4, +10.2]) and digits (+3.7 [+1.7, +5.8]). On breast cancer the matched circuit does almost as well (+6.8 over standard), so there it comes mostly from having fewer CNOT rings, not from mirroring.
+- **The mirrored circuit is still unreliable.** At 10 qubits 7–8 of its 20 runs stay below 75% on each new dataset. The other two circuits fail in 16–20 of 20 runs and stay at 54–61%, close to guessing.
+- **Successful runs concentrate the signal on few qubits here too.** At 10 qubits the median local share ends at 40–69% in the mirrored circuit and at about 0.4–0.5% (fully scrambled) in the other two.
+- **This is not an advantage over classical models.** An RBF support vector machine with default settings reaches 94.8–97.9% on the same inputs, above every circuit trained and read out with 16 shots. On the real datasets logistic regression alone reaches 96.9–97.9%.
+- **Takeaway.** The few-shot advantage of the mirrored circuit is not specific to two moons: it appears on four datasets, two of them real, and grows from 6 to 10 qubits. Still open: 12 qubits and other depths on the new data, one fixed split per dataset, and whether the failed runs are stuck or only slow after 15 epochs.
+
+### Method notes
+
+- The two-moons runs use the data and shot streams of Experiment 3d; seed 62 reproduces its saved runs exactly at 8 and 10 qubits. The simulator matches PennyLane to 8.1e-07 on all datasets.
+- Scaling and principal components are fitted on the training set only, and no test sample also occurs in the training set. The real datasets have a few outliers (up to 8.8 standard deviations), which wrap around as rotation angles; they were not clipped.
+- XOR and digits 4 vs. 9 were also in the pilot and were left out as easier variants.
+- 1,080 runs took 19 minutes with 5 workers, above the 5-minute target. `--analyze-only` redoes statistics and figure from the saved runs; `--validate-only` checks the simulator and times single runs.
+- The comparison with the two-moons lead and the cost of 16-shot training (first 10 seeds) were computed separately from the metrics file; the script does not print them.
 
 ---
 
@@ -462,7 +610,7 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 
 ![Experiment 4: test loss and accuracy versus depolarizing noise p, initial gradient variance versus p, and test loss curves at p = 0.02 and p = 0](results/exp04_hardware_noise.png)
 
-*Figure 7. (a) Final test loss after 20 epochs vs. depolarizing noise p. (b) Final test accuracy vs. p (the axis starts at 85%). (c) Initial loss-gradient variance vs. p on a log scale, with mean values labelled above the error bars. (d) Test loss while training at p = 0.02 (solid) and without noise (dashed); shaded bands show ± std over 3 seeds for the p = 0.02 curves.*
+*Figure 9. (a) Final test loss after 20 epochs vs. depolarizing noise p. (b) Final test accuracy vs. p (the axis starts at 85%). (c) Initial loss-gradient variance vs. p on a log scale, with mean values labelled above the error bars. (d) Test loss while training at p = 0.02 (solid) and without noise (dashed); shaded bands show ± std over 3 seeds for the p = 0.02 curves.*
 
 ### Findings
 
@@ -515,7 +663,7 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 
 ![Experiment 4b: test loss and 16-shot accuracy versus CNOT noise for four arms, and paired differences between the identity start and the other arms](results/exp04b_summary.png)
 
-*Figure 8. (a) Final test loss after 20 epochs vs. CNOT noise. (b) Test accuracy with 16-shot readout (the axis does not start at 0). (c, d) Paired differences between the identity start and each other arm, with 95% intervals over 10 seeds.*
+*Figure 10. (a) Final test loss after 20 epochs vs. CNOT noise. (b) Test accuracy with 16-shot readout (the axis does not start at 0). (c, d) Paired differences between the identity start and each other arm, with 95% intervals over 10 seeds.*
 
 ### Findings
 
@@ -567,7 +715,7 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 
 ![Experiment 5: accuracy after 16-shot and 128-shot training versus CNOT noise for five arms, accuracy versus shots spent, and the separate effects of start and circuit](results/exp05_summary.png)
 
-*Figure 9. (a, b) Test accuracy after training and reading out with 16 or 128 shots (axes do not start at 0). (c) Accuracy vs. training shots spent at 2% CNOT noise. (d) Paired effects of the start and of the circuit with 16 shots, with 95% intervals over 20 seeds.*
+*Figure 11. (a, b) Test accuracy after training and reading out with 16 or 128 shots (axes do not start at 0). (c) Accuracy vs. training shots spent at 2% CNOT noise. (d) Paired effects of the start and of the circuit with 16 shots, with 95% intervals over 20 seeds.*
 
 ### Findings
 
@@ -601,7 +749,7 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 
 ### Limitations
 
-- **One small toy dataset.** Everything uses `make_moons` (240 samples, 2 features, noise 0.15, one split, seed 42). Test accuracy moves in steps of 1/96 ≈ 1.0 percentage point, so small accuracy gaps (e.g. 97.2% vs. 97.6%) are one test sample.
+- **Small, easy datasets.** Everything except Experiment 3f uses `make_moons` (240 samples, 2 features, noise 0.15, one split, seed 42). Experiment 3f adds circles, breast cancer and digits 3 vs. 8, also with 240 samples and one split each, and tests only the circuit comparison without gate noise. Test accuracy moves in steps of 1/96 ≈ 1.0 percentage point, so small accuracy gaps (e.g. 97.2% vs. 97.6%) are one test sample.
 - **Few seeds.** Experiment 1 trains one seed per model (gradient statistics over 8 inits); Experiments 2, 3 and 4 use 3 seeds and report population std. No significance tests were run. Experiment 3 covers a single circuit size (10 qubits); Experiment 4 covers a single circuit size (6 qubits). Experiment 4b uses 10 seeds and reports paired 95% intervals without correction for multiple comparisons, also at 6 qubits only; Experiment 5 does the same with 20 seeds.
 - **One ansatz family and depth.** All circuits use `AngleEmbedding(RY)` with tiled features and `StronglyEntanglingLayers` at depth 6; results may differ for other entangling structures, depths or encodings.
 - **Initialization and circuit structure are mixed.** In Experiments 2–4 the identity circuit has two CNOT rings that always cancel, so it has a third fewer effective CNOTs than the standard circuit. Experiment 4b adds the missing control (the same 3+3 circuit with independently drawn halves), but only at 6 qubits and with exact training. Experiment 5 repeats it with shot-limited training, still at 6 qubits, where the Experiment 3 advantage does not appear. Experiment 3b adds the matching 10-qubit control: there, too, most of the advantage comes from the circuit. Experiment 3c compares six circuits at 10 qubits and explains only part of the effect; Experiment 3d extends the comparison to 6–12 qubits and 4–8 layers. Experiment 2 (exact training, 4–12 qubits) has no such control.
@@ -612,7 +760,7 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 
 ### Next steps
 
-*Experiments 3b, 3c and 3d (circuit controls) and 4, 4b and 5 (gate noise) are now implemented; the three scripts named below are still planned and not yet implemented.*
+*Experiments 3b, 3c, 3d, 3e and 3f (circuit controls) and 4, 4b and 5 (gate noise) are now implemented; the three scripts named below are still planned and not yet implemented.*
 
 **1. Data re-uploading.** In the current circuit the two features are encoded once, followed by a fixed variational block. Data re-uploading interleaves encoding and variational layers, `[AngleEmbedding(x) → variational block] × L`, which raises the Fourier degree of the model and makes it more expressive. Planned experiment (`experiment_06_data_reuploading.py`): 4 / 8 / 10 / 12 qubits, L = 2 and 3, standard vs. identity-block blocks (each variational block initialized as 3 layers + 3 adjoint layers), readout a = 5 and a = 1, exact and 16 / 128 / 1024-shot training. Questions: does re-uploading change the gradient scaling, does the identity-block SNR advantage survive, and does extra expressivity hurt finite-shot robustness? It requires extending `ShiftSimulator` so the schedule can interleave embedding layers and their shifted copies.
 
@@ -620,7 +768,7 @@ Rerunning overwrites the existing files with the same values (fixed seeds; Exper
 
 **3. Scaling past 20+ qubits on a 64 GB desktop PC.** Statevector memory is 2ⁿ complex amplitudes: 8.4 MB at 20 qubits, 134 MB at 24, 2.1 GB at 28, 8.6 GB at 30 and 34 GB at 32 with complex64 (double with complex128) for a single state. Backprop multiplies that by batch size and depth, so the MacBook Air stays capped at ≤ 14 qubits. Planned desktop-only experiment (`experiment_08_qubit_scaling.py`): switch to the C++/OpenMP `lightning.qubit` backend (PennyLane-Lightning) or a GPU backend if present, use complex64, use adjoint differentiation for constant memory in depth, keep batches small, add a memory guard and log peak RAM and wall time at 16, 18, 20, 22, 24 and 26 qubits for standard vs. identity init. Above ~28–30 qubits, exact simulation stops being practical even on 64 GB, so the next step is tensor-network/MPS simulation for low-entanglement circuits or real hardware.
 
-**Smaller follow-ups:** test whether the less scrambled start causes the mirrored advantage, and train the stuck circuits longer than 15 epochs; more seeds (≥ 10) and datasets; plain SGD or gradient clipping without Adam rescaling; frozen or unit readout scale; combined gate + readout noise with 16 / 128 shots (extending Experiment 4); factor shared data, circuit and simulator code into `qml_common.py`.
+**Smaller follow-ups:** train the stuck circuits of Experiments 3c–3f longer than 15 epochs, and repeat the 12-qubit part of Experiment 3e with more seeds; Experiment 3f at 12 qubits and with several data splits, and the gate-noise experiments on its datasets; plain SGD or gradient clipping without Adam rescaling; frozen or unit readout scale; combined gate + readout noise with 16 / 128 shots (extending Experiment 4); factor shared data, circuit and simulator code into `qml_common.py`.
 
 ---
 
